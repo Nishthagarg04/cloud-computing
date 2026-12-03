@@ -1,5 +1,5 @@
 const MessagesPage = lazy(() => import("./pages/Messages/MessagesPage.js"));
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.js";
 import AppShell from "./components/layout/AppShell.js";
@@ -37,53 +37,7 @@ function PlaceholderPage({ title }: { title: string }) {
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [checking, setChecking] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    async function checkAdminAccess() {
-      if (!user) {
-        if (active) {
-          setIsAdmin(false);
-          setChecking(false);
-        }
-        return;
-      }
-
-      try {
-        const tokenResult = await user.getIdTokenResult();
-        const admin = tokenResult.claims.admin === true;
-
-        if (active) {
-          setIsAdmin(admin);
-        }
-      } catch (error) {
-        console.error("Unable to verify administrator access.", error);
-
-        if (active) {
-          setIsAdmin(false);
-        }
-      } finally {
-        if (active) {
-          setChecking(false);
-        }
-      }
-    }
-
-    void checkAdminAccess();
-
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
-  if (checking) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAdmin) {
+  if (user?.role !== "admin") {
     return <Navigate to="/" replace />;
   }
 
@@ -158,32 +112,10 @@ function AuthenticatedRoutes() {
 }
 
 function AppContent() {
-  const { user, loading, error, retryProfile, signOut } = useAuth();
-  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <LoadingScreen />;
-  }
-
-  if (error) {
-    return (
-      <main className="login-page">
-        <section className="login-card">
-          <h1>Unable to prepare your account</h1>
-          <p role="alert">{error}</p>
-          {signOutError && <p role="alert">{signOutError}</p>}
-          <button type="button" className="primary-button" onClick={retryProfile}>
-            Retry
-          </button>
-          <button type="button" className="secondary-button" onClick={() => {
-            setSignOutError(null);
-            void signOut().catch(() => setSignOutError("Unable to sign out. Please try again."));
-          }}>
-            Sign out
-          </button>
-        </section>
-      </main>
-    );
   }
 
   if (!user) {

@@ -1,70 +1,85 @@
-import {
-  getRedirectResult,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  type Auth,
-  type User,
-} from "firebase/auth";
-import { httpsCallable, type Functions } from "firebase/functions";
+export type LocalUser = {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: null;
+  role: "student" | "admin";
+};
 
-import { auth as defaultAuth, functions as defaultFunctions } from "./firebase.js";
+type AuthStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export const DEMO_EMAIL = "nishthagarg0409@gmail.com";
+const DEMO_PASSWORD = "nishtha";
+const ACCOUNT_KEY = "college-lost-found-account";
+const SESSION_KEY = "college-lost-found-session";
+
+const user: LocalUser = {
+  uid: "local-student",
+  email: DEMO_EMAIL,
+  displayName: "Nishtha Garg",
+  photoURL: null,
+  role: "student",
+};
 
 export type AuthService = {
-  readonly currentUser: User | null;
-  onStateChanged(listener: (user: User | null) => void): () => void;
-  signIn(): Promise<User | null>;
-  completeRedirectSignIn(): Promise<User | null>;
-  initializeProfile(): Promise<void>;
+  readonly currentUser: LocalUser | null;
+  onStateChanged(listener: (user: LocalUser | null) => void): () => void;
+  signIn(email: string, password: string): Promise<LocalUser>;
+  signUp(email: string, password: string): Promise<LocalUser>;
   signOut(): Promise<void>;
 };
 
-const REDIRECT_FALLBACK_CODES = new Set([
-  "auth/popup-blocked",
-  "auth/operation-not-supported-in-this-environment",
-]);
+export function createAuthService(storage: AuthStorage): AuthService {
+  const listeners = new Set<(user: LocalUser | null) => void>();
+  const currentUser = () =>
+    storage.getItem(SESSION_KEY) === DEMO_EMAIL ? user : null;
+  const notify = () => {
+    const nextUser = currentUser();
+    listeners.forEach((listener) => listener(nextUser));
+  };
 
-/**
- * Authentication establishes identity. AuthProvider gates application access
- * until profile initialization succeeds, including for restored sessions.
- */
-export function createAuthService(auth: Auth, functions: Functions): AuthService {
-  const googleProvider = new GoogleAuthProvider();
-  const initializeProfile = httpsCallable(functions, "initializeProfile");
+  function validateCredentials(email: string, password: string) {
+    if (email.trim().toLowerCase() !== DEMO_EMAIL || password !== DEMO_PASSWORD) {
+      throw new Error("The email or password is incorrect.");
+    }
+  }
 
   return {
     get currentUser() {
-      return auth.currentUser;
+      return currentUser();
     },
     onStateChanged(listener) {
-      return onAuthStateChanged(auth, listener);
+      listeners.add(listener);
+      listener(currentUser());
+      return () => listeners.delete(listener);
     },
-    async signIn() {
-      try {
-        const result = await signInWithPopup(auth, googleProvider);
-        return result.user;
-      } catch (error) {
-        const code = typeof error === "object" && error !== null && "code" in error
-          ? String((error as { code?: unknown }).code)
-          : "";
-        if (REDIRECT_FALLBACK_CODES.has(code)) {
-          await signInWithRedirect(auth, googleProvider);
-          return null;
-        }
-        throw error;
+    async signIn(email, password) {
+      validateCredentials(email, password);
+      if (storage.getItem(ACCOUNT_KEY) !== "registered") {
+        throw new Error("Please sign up before signing in.");
       }
+      storage.setItem(SESSION_KEY, DEMO_EMAIL);
+      notify();
+      return user;
     },
-    async completeRedirectSignIn() {
-      const result = await getRedirectResult(auth);
-      return result?.user ?? null;
+    async signUp(email, password) {
+      validateCredentials(email, password);
+      storage.setItem(ACCOUNT_KEY, "registered");
+      storage.setItem(SESSION_KEY, DEMO_EMAIL);
+      notify();
+      return user;
     },
-    async initializeProfile() {
-      await initializeProfile();
+    async signOut() {
+      storage.removeItem(SESSION_KEY);
+      notify();
     },
-    signOut: () => signOut(auth),
   };
 }
 
-export const authService = createAuthService(defaultAuth, defaultFunctions);
+const browserStorage: AuthStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
+export const authService = createAuthService(browserStorage);

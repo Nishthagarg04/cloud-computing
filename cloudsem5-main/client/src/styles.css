@@ -697,6 +697,40 @@ button {
   line-height: 1.7;
 }
 
+.login-card > h2 {
+  margin: 28px 0 0;
+  font-size: 19px;
+  text-align: center;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.login-form label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-form input {
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.login-form input:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
+}
+
 .google-login-button {
   width: 100%;
   min-height: 52px;
@@ -745,8 +779,16 @@ button {
 .login-footer {
   margin: 22px 0 0;
   color: #98a2b3;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
+}
+
+.login-mode-button {
+  padding: 0;
+  border: 0;
+  color: #2563eb;
+  background: transparent;
+  font-weight: 700;
 }
 
 .login-emulator-notice {

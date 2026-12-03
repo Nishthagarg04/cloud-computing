@@ -37,23 +37,6 @@ const appId =
   getEnvVar("VITE_FIREBASE_APP_ID") ||
   (useEmulators ? "1:1234567890:web:123456" : "");
 
-if (!useEmulators) {
-  const missingVars: string[] = [];
-
-  if (!apiKey) missingVars.push("VITE_FIREBASE_API_KEY");
-  if (!authDomain) missingVars.push("VITE_FIREBASE_AUTH_DOMAIN");
-  if (!projectId) missingVars.push("VITE_FIREBASE_PROJECT_ID");
-  if (!storageBucket) missingVars.push("VITE_FIREBASE_STORAGE_BUCKET");
-  if (!messagingSenderId) missingVars.push("VITE_FIREBASE_MESSAGING_SENDER_ID");
-  if (!appId) missingVars.push("VITE_FIREBASE_APP_ID");
-
-  if (missingVars.length > 0) {
-    throw new Error(
-      `Missing required Firebase environment configuration: ${missingVars.join(", ")}`,
-    );
-  }
-}
-
 const firebaseConfig = {
   apiKey,
   authDomain,

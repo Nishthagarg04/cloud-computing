@@ -9,7 +9,6 @@ import {
   LogOut,
   Shield,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.js";
 
@@ -54,40 +53,7 @@ const navigation = [
 
 export default function Sidebar() {
   const { user, signOut } = useAuth();
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    async function checkAdminAccess() {
-      if (!user) {
-        if (active) {
-          setIsAdmin(false);
-        }
-        return;
-      }
-
-      try {
-        const tokenResult = await user.getIdTokenResult();
-
-        if (active) {
-          setIsAdmin(tokenResult.claims.admin === true);
-        }
-      } catch (error) {
-        console.error("Unable to verify administrator navigation access.", error);
-
-        if (active) {
-          setIsAdmin(false);
-        }
-      }
-    }
-
-    void checkAdminAccess();
-
-    return () => {
-      active = false;
-    };
-  }, [user]);
+  const isAdmin = user?.role === "admin";
 
   return (
     <aside className="sidebar">
