@@ -1,16 +1,10 @@
 const MessagesPage = lazy(() => import("./pages/Messages/MessagesPage.js"));
 import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.js";
 import AppShell from "./components/layout/AppShell.js";
 const LoginPage = lazy(() => import("./pages/Login/LoginPage.js"));
 const DashboardPage = lazy(() => import("./pages/Dashboard/DashboardPage.js"));
-const LostItemsPage = lazy(() => import("./pages/LostItems/LostItemsPage.js"));
-const FoundItemsPage = lazy(() => import("./pages/FoundItems/FoundItemsPage.js"));
-const BrowsePage = lazy(() => import("./pages/Browse/BrowsePage.js"));
-const ClaimsPage = lazy(() => import("./pages/Claims/ClaimsPage.js"));
-const MatchesPage = lazy(() => import("./pages/Matches/MatchesPage.js"));
-const NotificationsPage = lazy(() => import("./pages/Notifications/NotificationsPage.js"));
 const UserManagementPage = lazy(() => import("./pages/Admin/UserManagementPage.js"));
 const AdminPage = lazy(() => import("./pages/Admin/AdminPage.js"));
 import AdminShell from "./components/layout/AdminShell.js";
@@ -25,12 +19,22 @@ function LoadingScreen() {
   );
 }
 
-function PlaceholderPage({ title }: { title: string }) {
+function OfflineFeaturePage({ title }: { title: string }) {
   return (
-    <section className="placeholder-page">
-      <p className="eyebrow">Coming next</p>
+    <section className="page-section placeholder-page">
+      <p className="eyebrow">Preview mode</p>
       <h1>{title}</h1>
-      <p>This section will be implemented in the next frontend stage.</p>
+      <p>
+        This page is connected to the app navigation, but its database-backed
+        data and actions are disabled in this deployment.
+      </p>
+      <div className="empty-state">
+        <h2>No data available</h2>
+        <p>
+          This preview does not use a database, so there is no information to
+          display or update here.
+        </p>
+      </div>
     </section>
   );
 }
@@ -51,6 +55,16 @@ function AdminRoute({ children }: { children: ReactNode }) {
 function AuthenticatedRoutes() {
   return (
     <Suspense fallback={<LoadingScreen />}><Routes>
+      <Route element={<AppShell><Outlet /></AppShell>}>
+        <Route index element={<DashboardPage />} />
+        <Route path="browse" element={<OfflineFeaturePage title="Browse reports" />} />
+        <Route path="messages" element={<OfflineFeaturePage title="Messages & contact" />} />
+        <Route path="lost" element={<OfflineFeaturePage title="Lost Items" />} />
+        <Route path="found" element={<OfflineFeaturePage title="Found Items" />} />
+        <Route path="claims" element={<OfflineFeaturePage title="My Claims" />} />
+        <Route path="matches" element={<OfflineFeaturePage title="Matches" />} />
+        <Route path="notifications" element={<OfflineFeaturePage title="Notifications" />} />
+      </Route>
       <Route
         path="/admin"
         element={
@@ -68,45 +82,7 @@ function AuthenticatedRoutes() {
           </AdminRoute>
         }
       />
-      <Route
-        path="*"
-        element={
-          <AppShell>
-            <Suspense fallback={<LoadingScreen />}><Routes>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/browse" element={<BrowsePage />} />
-              <Route path="/messages" element={<MessagesPage />} />
-
-              <Route
-                path="/lost"
-                element={<LostItemsPage />}
-              />
-
-              <Route
-                path="/found"
-                element={<FoundItemsPage />}
-              />
-
-              <Route
-                path="/claims"
-                element={<ClaimsPage />}
-              />
-
-              <Route
-                path="/matches"
-                element={<MatchesPage />}
-              />
-
-              <Route
-                path="/notifications"
-                element={<NotificationsPage />}
-              />
-
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes></Suspense>
-          </AppShell>
-        }
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes></Suspense>
   );
 }
