@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true
+        && (!exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid))
+          || get(/databases/$(database)/documents/adminAccess/$(request.auth.uid)).data.active == true);
+    }
+
+    function mediaWritable() {
+      return !exists(/databases/$(database)/documents/mediaMaintenance/current)
+        || get(/databases/$(database)/documents/mediaMaintenance/current).data.locked != true;
+    }
+
+    function isStringList(val) {
+      // Rules cannot iterate lists or call functions recursively. Keep the accepted
+      // schema finite so every accepted element is explicitly type-checked.
+      return val is list && val.size() <= 20 && (
+        val.size() == 0 || (
+          val[0] is string && (
+            val.size() == 1 || (
+              val[1] is string && (
+                val.size() == 2 || (
+                  val[2] is string && (
+                    val.size() == 3 || (
+                      val[3] is string && (
+                        val.size() == 4 || (
+                          val[4] is string && (
+                            val.size() == 5 || (
+                              val[5] is string && (
+                                val.size() == 6 || (
+                                  val[6] is string && (
+                                    val.size() == 7 || (
+                                      val[7] is string && (
+                                        val.size() == 8 || (
+                                          val[8] is string && (
+                                            val.size() == 9 || (
+                                              val[9] is string && (
+                                                val.size() == 10 || (
+                                                  val[10] is string && (
+                                                    val.size() == 11 || (
+                                                      val[11] is string && (
+                                                        val.size() == 12 || (
+                                                          val[12] is string && (
+                                                            val.size() == 13 || (
+                                                              val[13] is string && (
+                                                                val.size() == 14 || (
+                                                                  val[14] is string && (
+                                                                    val.size() == 15 || (
+                                                                      val[15] is string && (
+                                                                        val.size() == 16 || (
+                                                                          val[16] is string && (
+                                                                            val.size() == 17 || (
+                                                                              val[17] is string && (
+                                                                                val.size() == 18 || (
+                                                                                  val[18] is string && (val.size() == 19 || (val[19] is string && val.size() == 20))
+                                                                                )
+                                                                              )
+                                                                            )
+                                                                          )
+                                                                        )
+                                                                      )
+                                                                    )
+                                                                  )
+                                                                )
+                                                              )
+                                                            )
+                                                          )
+                                                        )
+                                                      )
+                                                    )
+                                                  )
+                                                )
+                                              )
+                                            )
+                                          )
+                                        )
+                                      )
+                                    )
+                                  )
+                                )
+                              )
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      );
+    }
+
+    match /users/{userId} {
+      allow create, delete: if false;
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow update: if signedIn() && mediaWritable()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["name", "department", "photoURL", "updatedAt"])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /lostItems/{itemId} {
+      allow get, list: if signedIn();
+
+      allow create: if signedIn() && mediaWritable()
+        && request.resource.data.keys().hasOnly(["reviewMode", "id", "ownerId", "itemName", "category", "description", "color", "brand", "dateLost", "locationLost", "imageUrl", "keywords", "status", "createdAt", "updatedAt"])
+        && request.resource.data.keys().hasAll(["id", "ownerId", "itemName", "category", "description", "color", "brand", "dateLost", "locationLost", "keywords", "status", "createdAt", "updatedAt"])
+        && request.resource.data.id == itemId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.itemName is string && request.resource.data.itemName.size() > 0
+        && request.resource.data.category is string && request.resource.data.category.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.color is string
+        && request.resource.data.brand is string
+        && request.resource.data.dateLost is string
+        && request.resource.data.locationLost is string
+        && (request.resource.data.imageUrl == null || request.resource.data.imageUrl is string)
+        && isStringList(request.resource.data.keywords)
+        && (!("reviewMode" in request.resource.data) || request.resource.data.reviewMode in ["admin", "finder"])
+        && request.resource.data.status == "active"
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && mediaWritable()
+        && (resource.data.ownerId == request.auth.uid || isAdmin())
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["itemName", "category", "description", "color", "brand", "dateLost", "locationLost", "imageUrl", "keywords", "updatedAt"])
+            && request.resource.data.ownerId == resource.data.ownerId
+            && resource.data.status == "active"
+            && request.resource.data.status == "active"
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.id == resource.data.id
+            && request.resource.data.itemName is string && request.resource.data.itemName.size() > 0
+            && request.resource.data.category is string && request.resource.data.category.size() > 0
+            && request.resource.data.description is string
+            && request.resource.data.color is string
+            && request.resource.data.brand is string
+            && request.resource.data.dateLost is string
+            && request.resource.data.locationLost is string
+            && (request.resource.data.imageUrl == null || request.resource.data.imageUrl is string)
+            && isStringList(request.resource.data.keywords)
+            && request.resource.data.updatedAt == request.time
+          ) || (
+            request.resource.data.keys().hasOnly(["reviewMode", "id", "ownerId", "itemName", "category", "description", "color", "brand", "dateLost", "locationLost", "imageUrl", "keywords", "status", "createdAt", "updatedAt"])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+            && request.resource.data.id == resource.data.id
+            && request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.createdAt == resource.data.createdAt
+            && resource.data.status == "active"
+            && request.resource.data.status == "archived"
+            && request.resource.data.updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /foundItems/{itemId} {
+      allow get, list: if signedIn();
+
+      allow create: if signedIn() && mediaWritable()
+        && request.resource.data.keys().hasOnly(["id", "finderId", "itemName", "category", "description", "color", "brand", "dateFound", "locationFound", "imageUrl", "keywords", "status", "createdAt", "updatedAt"])
+        && request.resource.data.keys().hasAll(["id", "finderId", "itemName", "category", "description", "color", "brand", "dateFound", "locationFound", "keywords", "status", "createdAt", "updatedAt"])
+        && request.resource.data.id == itemId
+        && request.resource.data.finderId == request.auth.uid
+        && request.resource.data.itemName is string && request.resource.data.itemName.size() > 0
+        && request.resource.data.category is string && request.resource.data.category.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.color is string
+        && request.resource.data.brand is string
+        && request.resource.data.dateFound is string
+        && request.resource.data.locationFound is string
+        && (request.resource.data.imageUrl == null || request.resource.data.imageUrl is string)
+        && isStringList(request.resource.data.keywords)
+        && request.resource.data.status == "active"
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && mediaWritable()
+        && (resource.data.finderId == request.auth.uid || isAdmin())
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["itemName", "category", "description", "color", "brand", "dateFound", "locationFound", "imageUrl", "keywords", "updatedAt"])
+            && request.resource.data.finderId == resource.data.finderId
+            && resource.data.status == "active"
+            && request.resource.data.status == "active"
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.id == resource.data.id
+            && request.resource.data.itemName is string && request.resource.data.itemName.size() > 0
+            && request.resource.data.category is string && request.resource.data.category.size() > 0
+            && request.resource.data.description is string
+            && request.resource.data.color is string
+            && request.resource.data.brand is string
+            && request.resource.data.dateFound is string
+            && request.resource.data.locationFound is string
+            && (request.resource.data.imageUrl == null || request.resource.data.imageUrl is string)
+            && isStringList(request.resource.data.keywords)
+            && request.resource.data.updatedAt == request.time
+          ) || (
+            request.resource.data.keys().hasOnly(["id", "finderId", "itemName", "category", "description", "color", "brand", "dateFound", "locationFound", "imageUrl", "keywords", "status", "createdAt", "updatedAt"])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+            && request.resource.data.id == resource.data.id
+            && request.resource.data.finderId == resource.data.finderId
+            && request.resource.data.createdAt == resource.data.createdAt
+            && resource.data.status == "active"
+            && request.resource.data.status == "archived"
+            && request.resource.data.updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get, list: if signedIn()
+        && (isAdmin()
+          || request.auth.uid == get(/databases/$(database)/documents/lostItems/$(resource.data.lostItemId)).data.ownerId
+          || request.auth.uid == get(/databases/$(database)/documents/foundItems/$(resource.data.foundItemId)).data.finderId);
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["id", "lostItemId", "foundItemId", "score", "matchingFactors", "imageMatch", "status", "createdAt", "updatedAt"])
+        && request.resource.data.keys().hasAll(["id", "lostItemId", "foundItemId", "score", "matchingFactors", "status", "createdAt", "updatedAt"])
+        && request.resource.data.id == matchId
+        && request.resource.data.lostItemId is string && request.resource.data.lostItemId.size() > 0
+        && request.resource.data.foundItemId is string && request.resource.data.foundItemId.size() > 0
+        && request.resource.data.score is number
+        && request.resource.data.matchingFactors is map
+        && request.resource.data.matchingFactors.keys().hasOnly(["category", "keywords", "location"])
+        && request.resource.data.matchingFactors.keys().hasAll(["category", "keywords", "location"])
+        && request.resource.data.matchingFactors.category is number
+        && request.resource.data.matchingFactors.keywords is number
+        && request.resource.data.matchingFactors.location is number
+        && (!("imageMatch" in request.resource.data) || request.resource.data.imageMatch in ["same", "different", "unavailable"])
+        && request.resource.data.status == "pending"
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Lifecycle transitions are atomic server operations.
+      allow update: if false;
+
+      allow delete: if false;
+    }
+
+    match /claims/{claimId} {
+      function claimableFoundItem(itemId) {
+        return exists(/databases/$(database)/documents/foundItems/$(itemId))
+          && get(/databases/$(database)/documents/foundItems/$(itemId)).data.status in ["active", "matched"];
+      }
+
+      // Server submission enforces uniqueness and validates the linked reports.
+      allow create: if false;
+
+      allow get, list: if signedIn()
+        && (
+          resource.data.claimantId == request.auth.uid
+          || isAdmin()
+          || request.auth.uid == get(/databases/$(database)/documents/foundItems/$(resource.data.foundItemId)).data.finderId
+        );
+
+      allow update: if ( (
+          signedIn()
+          && mediaWritable()
+          && resource.data.claimantId == request.auth.uid
+          && request.resource.data.keys().hasOnly(["reviewMode", "finderId", "dispute", "id", "matchId", "foundItemId", "claimantId", "proofText", "proofImageUrls", "status", "reviewedBy", "reviewedAt", "rejectionReason", "createdAt", "updatedAt"])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "proofText", "proofImageUrls", "reviewedBy", "reviewedAt", "rejectionReason", "updatedAt"])
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.claimantId == resource.data.claimantId
+          && request.resource.data.foundItemId == resource.data.foundItemId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && resource.data.status == "more_proof_required"
+          && request.resource.data.status == "pending"
+          && claimableFoundItem(resource.data.foundItemId)
+          && request.resource.data.reviewedBy == null
+          && request.resource.data.reviewedAt == null
+          && request.resource.data.rejectionReason == null
+          && request.resource.data.proofText is string && request.resource.data.proofText.size() > 0
+          && isStringList(request.resource.data.proofImageUrls)
+          && request.resource.data.updatedAt == request.time
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if signedIn()
+        && (resource.data.recipientId == request.auth.uid || isAdmin());
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["id", "recipientId", "type", "title", "message", "read", "createdAt", "relatedItemId", "relatedMatchId", "relatedClaimId"])
+        && request.resource.data.keys().hasAll(["id", "recipientId", "type", "title", "message", "read", "createdAt"])
+        && request.resource.data.id == notificationId
+        && request.resource.data.recipientId is string && request.resource.data.recipientId.size() > 0
+        && request.resource.data.type in ["MATCH_FOUND", "CLAIM_APPROVED", "CLAIM_REJECTED", "MORE_PROOF_REQUIRED", "ITEM_RETURNED"]
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.message is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && (!("relatedItemId" in request.resource.data) || request.resource.data.relatedItemId == null || request.resource.data.relatedItemId is string)
+        && (!("relatedMatchId" in request.resource.data) || request.resource.data.relatedMatchId == null || request.resource.data.relatedMatchId is string)
+        && (!("relatedClaimId" in request.resource.data) || request.resource.data.relatedClaimId == null || request.resource.data.relatedClaimId is string);
+
+      allow update: if signedIn() && mediaWritable()
+        && resource.data.recipientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"])
+        && request.resource.data.read is bool;
+
+      allow delete: if false;
+    }
+
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["id", "adminId", "action", "targetType", "targetId", "createdAt", "details"])
+        && request.resource.data.keys().hasAll(["id", "adminId", "action", "targetType", "targetId", "createdAt"])
+        && request.resource.data.id == logId
+        && request.resource.data.adminId == request.auth.uid
+        && request.resource.data.action is string && request.resource.data.action.size() > 0
+        && request.resource.data.targetType is string && request.resource.data.targetType.size() > 0
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() > 0
+        && request.resource.data.createdAt == request.time
+        && (!("details" in request.resource.data) || request.resource.data.details is map);
+
+      allow update, delete: if false;
+    }
+
+    match /privateContacts/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /conversations/{claimId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participantIds;
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(claimId)).data.participantIds;
+        allow write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

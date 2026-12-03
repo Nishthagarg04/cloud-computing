@@ -1,0 +1,23 @@
+{
+  "name": "cloud-lost-found-functions",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "npm run build && node --test test/health-check.test.mjs test/matching.test.mjs test/images.test.mjs test/report-matching.test.mjs test/media-lifecycle.test.mjs",
+    "test:emulator:run": "node test/health-check.emulator.mjs && node test/auth-emulator.integration.mjs && node test/phase3-firestore.emulator.mjs && node test/matching-trigger.emulator.mjs && node test/notification-trigger.emulator.mjs && node test/claims.emulator.mjs && node test/chat.emulator.mjs && node test/finder-review.emulator.mjs && node test/roles.emulator.mjs && node test/completion.emulator.mjs",
+    "test:emulator": "node -e \"const fs=require('fs'),p=require('path');const stale=!fs.existsSync('lib/index.js')||fs.readdirSync('src').some(f=>f.endsWith('.ts')&&fs.statSync(p.join('src',f)).mtimeMs>fs.statSync('lib/index.js').mtimeMs);if(stale)require('child_process').execSync('npm run build',{stdio:'inherit'})\" && npm run test:emulator:run"
+  },
+  "dependencies": {
+    "cloud-based-smart-college-lost-found": "file:..",
+    "firebase-admin": "^14.2.0",
+    "firebase-functions": "^7.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

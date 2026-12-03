@@ -1,0 +1,40 @@
+# Dependencies and build output
+node_modules/
+functions/node_modules/
+functions/lib/
+
+# Firebase Emulator Suite state and logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*-service-account.json
+serviceAccountKey.json
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Client dependencies and build output
+client/node_modules/
+client/dist/
+client/.tsbuildinfo
+
+# Local Firebase Emulator exported data
+emulator-data/
+
+# TypeScript build info
+*.tsbuildinfo
+# Firebase emulator secret overrides
+.secret.local
+
+client/.test-build/
+!client/.env.production.example
