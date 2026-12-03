@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Bell, Menu } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.js";
+import { demoCounts } from "../../pages/Preview/demoData.js";
 
 type TopbarProps = {
   onMenuClick: () => void;
@@ -33,9 +34,12 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         <Link
           to="/notifications"
           className="notification-button"
-          aria-label="Notifications"
+          aria-label={`Notifications (${demoCounts.unreadNotifications} unread)`}
         >
           <Bell size={20} />
+          {demoCounts.unreadNotifications > 0 && (
+            <span className="notification-count">{demoCounts.unreadNotifications}</span>
+          )}
         </Link>
 
         <div className="topbar-user">

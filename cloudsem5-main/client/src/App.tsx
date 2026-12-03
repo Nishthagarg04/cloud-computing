@@ -1,8 +1,8 @@
-const MessagesPage = lazy(() => import("./pages/Messages/MessagesPage.js"));
 import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.js";
 import AppShell from "./components/layout/AppShell.js";
+import DemoFeaturePage from "./pages/Preview/DemoFeaturePage.js";
 const LoginPage = lazy(() => import("./pages/Login/LoginPage.js"));
 const DashboardPage = lazy(() => import("./pages/Dashboard/DashboardPage.js"));
 const UserManagementPage = lazy(() => import("./pages/Admin/UserManagementPage.js"));
@@ -16,26 +16,6 @@ function LoadingScreen() {
       <div className="loading-spinner" />
       <p>Preparing your account...</p>
     </main>
-  );
-}
-
-function OfflineFeaturePage({ title }: { title: string }) {
-  return (
-    <section className="page-section placeholder-page">
-      <p className="eyebrow">Preview mode</p>
-      <h1>{title}</h1>
-      <p>
-        This page is connected to the app navigation, but its database-backed
-        data and actions are disabled in this deployment.
-      </p>
-      <div className="empty-state">
-        <h2>No data available</h2>
-        <p>
-          This preview does not use a database, so there is no information to
-          display or update here.
-        </p>
-      </div>
-    </section>
   );
 }
 
@@ -57,13 +37,13 @@ function AuthenticatedRoutes() {
     <Suspense fallback={<LoadingScreen />}><Routes>
       <Route element={<AppShell><Outlet /></AppShell>}>
         <Route index element={<DashboardPage />} />
-        <Route path="browse" element={<OfflineFeaturePage title="Browse reports" />} />
-        <Route path="messages" element={<OfflineFeaturePage title="Messages & contact" />} />
-        <Route path="lost" element={<OfflineFeaturePage title="Lost Items" />} />
-        <Route path="found" element={<OfflineFeaturePage title="Found Items" />} />
-        <Route path="claims" element={<OfflineFeaturePage title="My Claims" />} />
-        <Route path="matches" element={<OfflineFeaturePage title="Matches" />} />
-        <Route path="notifications" element={<OfflineFeaturePage title="Notifications" />} />
+        <Route path="browse" element={<DemoFeaturePage section="browse" />} />
+        <Route path="messages" element={<DemoFeaturePage section="messages" />} />
+        <Route path="lost" element={<DemoFeaturePage section="lost" />} />
+        <Route path="found" element={<DemoFeaturePage section="found" />} />
+        <Route path="claims" element={<DemoFeaturePage section="claims" />} />
+        <Route path="matches" element={<DemoFeaturePage section="matches" />} />
+        <Route path="notifications" element={<DemoFeaturePage section="notifications" />} />
       </Route>
       <Route
         path="/admin"

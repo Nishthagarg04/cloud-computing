@@ -8,6 +8,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext.js";
+import { demoCounts, demoNotifications } from "../Preview/demoData.js";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -30,19 +31,19 @@ export default function DashboardPage() {
       <section className="dashboard-stats">
         <article className="stat-card">
           <div className="stat-icon"><FolderSearch size={22} /></div>
-          <div><span>My lost reports</span><strong>0</strong></div>
+          <div><span>My lost reports</span><strong>{demoCounts.lostReports}</strong></div>
         </article>
         <article className="stat-card">
           <div className="stat-icon"><FileSearch size={22} /></div>
-          <div><span>My found reports</span><strong>0</strong></div>
+          <div><span>My found reports</span><strong>{demoCounts.foundReports}</strong></div>
         </article>
         <article className="stat-card">
           <div className="stat-icon"><Link2 size={22} /></div>
-          <div><span>Potential matches</span><strong>0</strong></div>
+          <div><span>Potential matches</span><strong>{demoCounts.matches}</strong></div>
         </article>
         <article className="stat-card">
           <div className="stat-icon"><PackageCheck size={22} /></div>
-          <div><span>Active claims</span><strong>0</strong></div>
+          <div><span>Active claims</span><strong>{demoCounts.activeClaims}</strong></div>
         </article>
       </section>
 
@@ -50,28 +51,28 @@ export default function DashboardPage() {
         <article className="action-card">
           <div className="action-card-icon"><FolderSearch size={24} /></div>
           <div>
-            <h2>Report a lost item</h2>
+            <h2>Lost item reports</h2>
             <p>
-              Tell us what you lost so the system can help identify potential
-              matches.
+              Review the {demoCounts.lostReports} sample lost report and its
+              potential match.
             </p>
           </div>
           <button type="button" className="action-button" onClick={() => navigate("/lost")}>
-            Report lost item <ArrowRight size={17} />
+            View lost items <ArrowRight size={17} />
           </button>
         </article>
 
         <article className="action-card">
           <div className="action-card-icon"><FileSearch size={24} /></div>
           <div>
-            <h2>Report a found item</h2>
+            <h2>Found item reports</h2>
             <p>
-              Help another student recover their belongings by reporting an
-              item you found.
+              Review the {demoCounts.foundReports} sample found report linked
+              to the lost wallet.
             </p>
           </div>
           <button type="button" className="action-button" onClick={() => navigate("/found")}>
-            Report found item <ArrowRight size={17} />
+            View found items <ArrowRight size={17} />
           </button>
         </article>
       </section>
@@ -91,13 +92,17 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        <div className="dashboard-activity-empty">
-          <div className="dashboard-empty-icon"><PackageCheck size={26} /></div>
-          <h3>Your activity will appear here</h3>
-          <p>
-            Dashboard activity is unavailable while this deployment is running
-            without a database connection.
-          </p>
+        <div className="dashboard-activity-list">
+          {demoNotifications.map((notification) => (
+            <article className="dashboard-activity-item" key={notification.id}>
+              <div className="dashboard-activity-icon"><PackageCheck size={20} /></div>
+              <div className="dashboard-activity-content">
+                <h3>{notification.title}</h3>
+                <p>{notification.message}</p>
+              </div>
+              <time dateTime={notification.createdOn}>{notification.createdOn}</time>
+            </article>
+          ))}
         </div>
       </section>
     </div>
